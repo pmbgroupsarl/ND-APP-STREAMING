@@ -1,0 +1,6 @@
+{
+  "name": "ND Stream",
+  "description": "Lecteur multimédia et plateforme IPTV nouvelle génération par NEW DYNAMIC CONSTRUCT : TV en direct, VOD, EPG, multi-écrans, synchronisation cloud et assistant IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

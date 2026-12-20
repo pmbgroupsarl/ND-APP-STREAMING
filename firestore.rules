@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMediaType(val) {
+      return val is string && (val == 'LIVE' || val == 'VOD' || val == 'SERIES');
+    }
+
+    function isValidSourceType(val) {
+      return val is string && (
+        val == 'M3U_URL' ||
+        val == 'M3U_FILE' ||
+        val == 'XSPF_FILE' ||
+        val == 'JSON_FILE' ||
+        val == 'XTREAM' ||
+        val == 'STALKER'
+      );
+    }
+
+    function isValidPlaylistSource(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidSourceType(data.sourceType) &&
+        data.url is string && data.url.size() <= 2000 &&
+        (!('username' in data) || (data.username is string && data.username.size() <= 200)) &&
+        (!('macAddress' in data) || (data.macAddress is string && data.macAddress.size() <= 40)) &&
+        (!('epgUrl' in data) || (data.epgUrl is string && data.epgUrl.size() <= 2000)) &&
+        data.autoRefreshHours is int && data.autoRefreshHours >= 0 && data.autoRefreshHours <= 168 &&
+        data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 500000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavoriteItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.streamUrl is string && data.streamUrl.size() >= 1 && data.streamUrl.size() <= 2000 &&
+        data.category is string && data.category.size() <= 100 &&
+        isValidMediaType(data.mediaType) &&
+        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 2000)) &&
+        (!('tvgId' in data) || (data.tvgId is string && data.tvgId.size() <= 150)) &&
+        (!('sourceId' in data) || (data.sourceId is string && data.sourceId.size() <= 128)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlaybackHistory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.streamUrl is string && data.streamUrl.size() >= 1 && data.streamUrl.size() <= 2000 &&
+        isValidMediaType(data.mediaType) &&
+        data.positionMs is int && data.positionMs >= 0 && data.positionMs <= 864000000 &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 864000000 &&
+        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 2000)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 100)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.parentalEnabled is bool &&
+        (!('pinHash' in data) || (data.pinHash is string && data.pinHash.size() <= 128)) &&
+        data.dataSaverMode is bool &&
+        data.customUserAgent is string && data.customUserAgent.size() <= 300 &&
+        data.preferredSubtitleLang is string && data.preferredSubtitleLang.size() >= 2 && data.preferredSubtitleLang.size() <= 20 &&
+        data.legalAccepted is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/playlists/{playlistId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(playlistId);
+      allow create: if isOwner(userId) &&
+        isValidId(playlistId) &&
+        incoming().keys().hasAll(['userId', 'name', 'sourceType', 'url', 'autoRefreshHours', 'itemCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'sourceType', 'url', 'username', 'macAddress', 'epgUrl', 'autoRefreshHours', 'itemCount', 'createdAt', 'updatedAt']) &&
+        isValidPlaylistSource(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(playlistId) &&
+        isValidPlaylistSource(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'username', 'macAddress', 'epgUrl', 'autoRefreshHours', 'itemCount', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(playlistId);
+    }
+
+    match /users/{userId}/favorites/{favoriteId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(favoriteId);
+      allow create: if isOwner(userId) &&
+        isValidId(favoriteId) &&
+        incoming().keys().hasAll(['userId', 'title', 'streamUrl', 'category', 'mediaType', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'streamUrl', 'category', 'mediaType', 'logoUrl', 'tvgId', 'sourceId', 'createdAt', 'updatedAt']) &&
+        isValidFavoriteItem(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(favoriteId) &&
+        isValidFavoriteItem(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'streamUrl', 'category', 'mediaType', 'logoUrl', 'tvgId', 'sourceId', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(favoriteId);
+    }
+
+    match /users/{userId}/history/{historyId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(historyId);
+      allow create: if isOwner(userId) &&
+        isValidId(historyId) &&
+        incoming().keys().hasAll(['userId', 'title', 'streamUrl', 'mediaType', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'streamUrl', 'mediaType', 'positionMs', 'durationMs', 'logoUrl', 'category', 'createdAt', 'updatedAt']) &&
+        isValidPlaybackHistory(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(historyId) &&
+        isValidPlaybackHistory(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'streamUrl', 'mediaType', 'positionMs', 'durationMs', 'logoUrl', 'category', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(historyId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow create: if isOwner(userId) &&
+        isValidId(prefId) &&
+        incoming().keys().hasAll(['userId', 'parentalEnabled', 'dataSaverMode', 'customUserAgent', 'preferredSubtitleLang', 'legalAccepted', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'parentalEnabled', 'pinHash', 'dataSaverMode', 'customUserAgent', 'preferredSubtitleLang', 'legalAccepted', 'createdAt', 'updatedAt']) &&
+        isValidUserPreferences(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(prefId) &&
+        isValidUserPreferences(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['parentalEnabled', 'pinHash', 'dataSaverMode', 'customUserAgent', 'preferredSubtitleLang', 'legalAccepted', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+  }
+}

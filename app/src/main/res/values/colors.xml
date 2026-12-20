@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nd_obsidian">#121212</color>
+    <color name="nd_charcoal">#1E1E1E</color>
+    <color name="nd_orange">#FF6B00</color>
+    <color name="nd_orange_deep">#F26522</color>
+    <color name="nd_white">#FFFFFF</color>
+    <color name="nd_slate">#B3B3B3</color>
+</resources>

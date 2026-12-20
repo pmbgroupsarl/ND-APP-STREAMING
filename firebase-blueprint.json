@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "PlaylistSource": {
+      "title": "PlaylistSource",
+      "description": "Metadata for an IPTV playlist or portal source imported by a user (passwords never stored in cloud).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name for the playlist source"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["M3U_URL", "M3U_FILE", "XSPF_FILE", "JSON_FILE", "XTREAM", "STALKER"],
+          "description": "Type of IPTV source"
+        },
+        "url": {
+          "type": "string",
+          "description": "Remote playlist URL or server base URL"
+        },
+        "username": {
+          "type": "string",
+          "description": "Optional Xtream username"
+        },
+        "macAddress": {
+          "type": "string",
+          "description": "Optional Stalker Portal MAC address"
+        },
+        "epgUrl": {
+          "type": "string",
+          "description": "Optional XMLTV EPG feed URL"
+        },
+        "autoRefreshHours": {
+          "type": "integer",
+          "description": "Scheduled auto-refresh interval in hours (0 disables)"
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Cached count of channels/VOD items"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "name", "sourceType", "url", "autoRefreshHours", "itemCount", "createdAt", "updatedAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "A bookmarked live TV channel, VOD movie, or series item synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Channel or media title"
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Playback stream URL"
+        },
+        "category": {
+          "type": "string",
+          "description": "Group/category label"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["LIVE", "VOD", "SERIES"],
+          "description": "Media classification"
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Optional logo or poster URL"
+        },
+        "tvgId": {
+          "type": "string",
+          "description": "Optional XMLTV channel identifier"
+        },
+        "sourceId": {
+          "type": "string",
+          "description": "Optional originating playlist ID"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "title", "streamUrl", "category", "mediaType", "createdAt", "updatedAt"]
+    },
+    "PlaybackHistory": {
+      "title": "PlaybackHistory",
+      "description": "Continue-watching progress record synced across Android devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Media title"
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Stream URL"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["LIVE", "VOD", "SERIES"],
+          "description": "Media classification"
+        },
+        "positionMs": {
+          "type": "integer",
+          "description": "Last saved playback position in milliseconds"
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Total duration in milliseconds (0 for live)"
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Optional artwork URL"
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional category label"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "title", "streamUrl", "mediaType", "positionMs", "durationMs", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User-synced player, parental PIN hash, data saver, and legal acceptance preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "parentalEnabled": {
+          "type": "boolean",
+          "description": "Whether parental PIN lock is enabled"
+        },
+        "pinHash": {
+          "type": "string",
+          "description": "SHA-256 hex hash of parental PIN"
+        },
+        "dataSaverMode": {
+          "type": "boolean",
+          "description": "Whether adaptive data saver quality cap is active"
+        },
+        "customUserAgent": {
+          "type": "string",
+          "description": "Custom HTTP User-Agent for stream playback"
+        },
+        "preferredSubtitleLang": {
+          "type": "string",
+          "description": "ISO language code for AI subtitle translation"
+        },
+        "legalAccepted": {
+          "type": "boolean",
+          "description": "Whether the empty media player terms were accepted"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "parentalEnabled", "dataSaverMode", "customUserAgent", "preferredSubtitleLang", "legalAccepted", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/PlaylistSource" },
+      "description": "User-owned IPTV playlist and portal metadata"
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoriteItem" },
+      "description": "User-owned bookmarked Live TV, VOD, and Series entries"
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/PlaybackHistory" },
+      "description": "User-owned resume-playback progress entries"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User-owned settings and legal compliance state"
+    }
+  }
+}
